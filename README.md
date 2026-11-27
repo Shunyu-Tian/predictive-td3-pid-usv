@@ -79,4 +79,4 @@ python3 -m unittest test_core -v
 python3 check_data.py
 ```
 
-No training weights or raw experimental recordings are bundled; inference requires compatible trained checkpoints. Upstream VRX/Gazebo/PX4 assets retain their respective licenses. No additional redistribution license is granted for this repository unless the authors add one.
+
