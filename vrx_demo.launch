@@ -1,0 +1,118 @@
+<?xml version="1.0"?>
+<launch>
+
+  <!-- Gazebo world to load -->
+  <arg name="world" default="$(find vrx_gazebo)/worlds/test.world" />
+  <!-- If true, run gazebo GUI -->
+  <arg name="gui" default="true" />
+  <!-- If true, run gazebo in verbose mode -->
+  <arg name="verbose" default="false"/>
+  <!-- Set various other gazebo arguments-->
+  <arg name="extra_gazebo_args" default=""/>
+  <!-- Start in a default namespace -->
+  <arg name="namespace" default="wamv"/>
+  <!-- Do we lock the vessel to the world? -->
+  <arg name="wamv_locked" default="false" />
+  <!-- Start paused? -->
+  <arg name="paused" default="false"/>
+  <!-- Acoustic pinger position(s) -->
+  <arg name="pinger_params" default="$(find vrx_gazebo)/config/pinger.yaml"/>
+  <!-- Start Gazebo with the world file -->
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name"   value="$(arg world)"/>
+    <arg name="verbose"      value="$(arg verbose)"/>
+    <arg name="paused"       value="$(arg paused)"/>
+    <arg name="use_sim_time" value="true"/>
+    <arg name="gui"          value="$(arg gui)" />
+    <arg name="extra_gazebo_args" value="$(arg extra_gazebo_args)"/>
+  </include>
+
+  <!-- Load robot model -->
+<!--   <arg name="h_config" value="$(eval int((thrust_config)=='H'))"/>
+  <arg name="t_config" value="$(eval int((thrust_config)=='T'))"/>
+  <arg name="x_config" value="$(eval int((thrust_config)=='X'))"/> -->
+ <arg name="urdf" default="$(find wamv_gazebo)/urdf/wamv_gazebo.urdf.xacro"/>
+  <!-- For now - can only use the T configuration! -->
+<!--   <arg if="$(arg h_config)" name="urdf" default="$(find wamv_gazebo)/urdf/wamv_gazebo.urdf.xacro"/>
+
+  <param name="$(arg namespace)/robot_description"
+         command="$(find xacro)/xacro &#x002D;&#x002D;inorder '$(arg urdf)'
+         locked:=$(arg wamv_locked)
+         thruster_config:=$(arg thrust_config)
+         vrx_sensors_enabled:=$(arg vrx_sensors_enabled)
+         namespace:=$(arg namespace) "/> -->
+
+  <!-- Spawn model in Gazebo -->
+<!--   <node name="spawn_model" pkg="gazebo_ros" type="spawn_model"
+        args="-x $(arg x) -y $(arg y) -z $(arg z)
+              -R $(arg R) -P $(arg P) -Y $(arg Y)
+              -urdf -param $(arg namespace)/robot_description -model wamv"/> -->
+
+  <!-- Pinger visualization -->
+  <!-- <node name="pinger_visualization" pkg="vrx_gazebo" type="pinger_visualization.py" /> -->
+  <!-- H1 -->
+<!--   <node name="APF_USV" pkg="vrx_gazebo" type="APF_USV.py" /> -->
+  <arg name="namespace1" default="wamv"/>
+  <arg name="thrust_config" default="H" />
+  <arg name="ground_truth_enabled" default="true" />
+  <arg name="lidar_enabled" default="true" />
+  <arg name="camera_enabled" default="true" />
+  <arg name="x" default="150" />
+  <arg name="y" default="-70" />
+  <arg name="z" default="0.1" />
+  <arg name="P" default="0" />
+  <arg name="R" default="0" />
+  <arg name="Y" default="1.57" />
+  <param name="$(arg namespace)/robot_description"
+         command="$(find xacro)/xacro &#x002D;&#x002D;inorder '$(arg urdf)'
+         locked:=$(arg wamv_locked)
+         thruster_config:=$(arg thrust_config)
+         ground_truth_enabled:=$(arg ground_truth_enabled)
+         lidar_enabled:=$(arg lidar_enabled)
+         namespace:=$(arg namespace) "/>
+
+  <node name="spawn_model" pkg="gazebo_ros" type="spawn_model"
+        args="-x $(arg x) -y $(arg y) -z $(arg z)
+              -R $(arg R) -P $(arg P) -Y $(arg Y)
+              -urdf -param $(arg namespace)/robot_description -model wamv"/>
+
+    <!-- Publishes static joint transforms (lidar, cameras, etc) to /tf -->
+  <node ns="wamv" pkg="robot_state_publisher" type="robot_state_publisher" name="rob_st_pub"/>
+
+  <node pkg="pointcloud_to_laserscan" type="pointcloud_to_laserscan_node" name="pointcloud_to_laserscan">
+
+        <remap from="cloud_in" to="/wamv/sensors/lidars/lidar_wamv/points"/>
+        <remap from="scan" to="wamv/sensors/lidars/scan"/>
+        <rosparam>
+            target_frame: wamv/base_link # Leave disabled to output scan in pointcloud frame
+            transform_tolerance: 0.01
+            min_height: -0.5
+            max_height: 1.0
+
+            angle_min: -3.1415926 # -M_PI
+            angle_max: 3.1415926 # M_PI
+            angle_increment: 0.003 # 2094个数据点
+            scan_time: 0.01
+            range_min: 0.3
+            range_max: 30
+            use_inf: false
+            inf_epsilon: 0.0
+
+            # Concurrency level, affects number of pointclouds queued for processing and number of threads used
+            # 0 : Detect number of cores
+            # 1 : Single threaded
+            # 2->inf : Parallelism level
+            concurrency_level: 0
+        </rosparam>
+
+    </node>
+
+<!--     <node pkg="vrx_gazebo" type="get_model_states.py" name="get_model_states"/> -->
+
+<!--     <node pkg="vrx_gazebo" type="APF_USV_combined.py" name="apf_usv"/> -->
+
+<!--     <node pkg="vrx_gazebo" type="TD3_USV_train.py" name="TD3_USV_train"/> -->
+
+    <!-- Controller is started separately with px4/train_td3.py. -->
+
+</launch>
